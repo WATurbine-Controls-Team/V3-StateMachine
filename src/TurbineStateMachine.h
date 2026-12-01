@@ -20,11 +20,13 @@ struct Measurements {
 struct Thresholds {
     float warningRpm;
     float warningTemperature;
-    float maxWindSpeed;
-    float maxRpm;
-    float maxTemperature;
-    float minPitchAngle;
-    float maxPitchAngle;
+    float emergencyWindSpeed;
+    float emergencyRpm;
+    float emergencyTemperature;
+
+    //warning range of pitchAngle min/max should be within the emergency range
+    float warningPitchAngle;
+    float emergencyPitchAngle;
 };
 
 class StateMachine {
@@ -47,6 +49,15 @@ private:
     void transitionTo(State next);
     void onEnter(State state);
     void onExit(State state);
+
+    //warning fixing
+    void handlingRpmWarning();
+    void handlingTemperatureWarning();
+    void handlingWindSpeedWarning();
+    void handlingPitchAngleWarning();
+
+    bool isPitchWarning(const Measurements& m) const;
+    bool isPitchEmergency(const Measurements& m) const;
 
     Thresholds thresholds_;
     State state_;
