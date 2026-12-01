@@ -21,11 +21,11 @@ State StateMachine::update(const Measurements& m) {
     // trigger. Both are included even though they were marked unimplemented.
     const bool warning = m.rpm > thresholds_.warningRpm ||
                          m.temperature > thresholds_.warningTemperature ||
-                         m.windSpeed > thresholds_.maxWindSpeed ||
+                         m.windSpeed > thresholds_.emergencyWindSpeed ||
                          isPitchWarning(m);
                          
-    const bool emergency = m.rpm > thresholds_.maxRpm ||
-                           m.temperature > thresholds_.maxTemperature ||
+    const bool emergency = m.rpm > thresholds_.emergencyRpm ||
+                           m.temperature > thresholds_.emergencyTemperature ||
                            isPitchEmergency(m);
 
     // Update both counters in every state so an emergency can develop while
@@ -57,7 +57,7 @@ State StateMachine::update(const Measurements& m) {
         if (m.temperature > thresholds_.warningTemperature) {
             handlingTemperatureWarning();
         }
-        if (m.windSpeed > thresholds_.maxWindSpeed) {
+        if (m.windSpeed > thresholds_.emergencyWindSpeed) {
             handlingWindSpeedWarning();
         }
         if (isPitchWarning(m)) {
@@ -115,13 +115,11 @@ void StateMachine::onExit(State state) {
 }
 
 bool StateMachine::isPitchWarning(const Measurements& m) const {
-    return m.pitchAngle < thresholds_.minWarningPitchAngle || 
-    m.pitchAngle > thresholds_.maxWarningPitchAngle;
+    return m.pitchAngle > thresholds_.warningPitchAngle;
 }
 
 bool StateMachine::isPitchEmergency(const Measurements& m) const {
-    return m.pitchAngle < thresholds_.minEmergencyPitchAngle || 
-    m.pitchAngle > thresholds_.maxEmergencyPitchAngle;
+    return m.pitchAngle > thresholds_.emergencyPitchAngle;
 }
 
 void StateMachine::handlingRpmWarning() {
