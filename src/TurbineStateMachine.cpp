@@ -21,11 +21,12 @@ State StateMachine::update(const Measurements& m) {
     // trigger. Both are included even though they were marked unimplemented.
     const bool warning = m.rpm > thresholds_.warningRpm ||
                          m.temperature > thresholds_.warningTemperature ||
-                         m.windSpeed > thresholds_.maxWindSpeed;
-    const bool emergency = m.rpm > thresholds_.maxRpm ||
-                           m.temperature > thresholds_.maxTemperature ||
-                           m.pitchAngle < thresholds_.minPitchAngle ||
-                           m.pitchAngle > thresholds_.maxPitchAngle;
+                         m.windSpeed > thresholds_.emergencyWindSpeed ||
+                         isPitchWarning(m);
+                         
+    const bool emergency = m.rpm > thresholds_.emergencyRpm ||
+                           m.temperature > thresholds_.emergencyTemperature ||
+                           isPitchEmergency(m);
 
     // Update both counters in every state so an emergency can develop while
     // already in Warning. A clear sample resets its category's counter.
@@ -34,7 +35,7 @@ State StateMachine::update(const Measurements& m) {
 
     // Strict comparisons follow the diagram: equality alone does not enter or
     // leave a state. Emergency takes precedence if both limits are exceeded.
-    if (emergencyCount_ > EmergencyLimit) {
+    if (emergencyCount_ >= EmergencyLimit) {
         transitionTo(State::Emergency);
     } else if (state_ == State::Emergency) {
         // Recover to Normal as drawn. An ongoing warning is evaluated on the
@@ -44,6 +45,24 @@ State StateMachine::update(const Measurements& m) {
         transitionTo(State::Warning);
     } else if (state_ == State::Warning && warningCount_ < WarningLimit) {
         transitionTo(State::Normal);
+    }
+
+    //trys to fix the warnings by identifying whats wrong and calls function to fix it
+    if (state_ == State::Warning) {
+        //check which warnings are running right now
+        //call the corrective functions to fix
+        if (m.rpm > thresholds_.warningRpm) {
+            handlingRpmWarning();
+        }
+        if (m.temperature > thresholds_.warningTemperature) {
+            handlingTemperatureWarning();
+        }
+        if (m.windSpeed > thresholds_.emergencyWindSpeed) {
+            handlingWindSpeedWarning();
+        }
+        if (isPitchWarning(m)) {
+            handlingPitchAngleWarning();
+        }
     }
     return state_;
 }
@@ -63,11 +82,60 @@ void StateMachine::transitionTo(State next) {
 
 void StateMachine::onEnter(State state) {
     // TODO: implement state-specific hardware actions.
-    (void)state;
+    switch (state) {
+        case State::Normal:
+        //normal actions
+        break;
+
+        case State::Warning:
+        //check whats happening and then fix
+        break;
+
+        case State::Emergency:
+        //emergency action to stop
+        break;
+    }
+
 }
 
 void StateMachine::onExit(State state) {
     // TODO: implement state-specific cleanup if needed.
-    (void)state;
+        switch (state) {
+        case State::Normal:
+        break;
+
+        case State::Warning:
+        //cleanup warnings
+        break;
+
+        case State::Emergency:
+        //recovery from emergency
+        break;
+    }
 }
+
+bool StateMachine::isPitchWarning(const Measurements& m) const {
+    return m.pitchAngle > thresholds_.warningPitchAngle;
+}
+
+bool StateMachine::isPitchEmergency(const Measurements& m) const {
+    return m.pitchAngle > thresholds_.emergencyPitchAngle;
+}
+
+void StateMachine::handlingRpmWarning() {
+    //add the corrective measures to fix rpm warning
+}
+
+void StateMachine::handlingTemperatureWarning() {
+    //add the corrective measures to fix temperature warning
+}
+
+void StateMachine::handlingWindSpeedWarning() {
+    // add the corrective measures to fix the wind speed warning
+}
+
+void StateMachine::handlingPitchAngleWarning() {
+    // add the corrective measures to fix the pitch angle (too low or too high)
+}
+
 } // namespace turbine
